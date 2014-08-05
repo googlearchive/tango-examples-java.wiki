@@ -49,9 +49,10 @@ Just after setting up the project the UI looks something like this :
 
 
 * Add an interface called poseUpdateListener which listens if a pose is updated and a function poseUpdate(VioStatus status) is called back when there is an update in pose(for now it is called in thread every 50ms instead)
-			public interface poseUpdateListener{
-				void onPoseUpdate(VioStatus pose);
-			}
+			
+                        public interface poseUpdateListener{
+			       void onPoseUpdate(VioStatus pose);
+			       }
                         private poseUpdateListener poseCallBack;
 
 * tango-service-client.jar provides a class called TangoClient which has some helper code to connect to the Tango service in its constructor. So all we have to do now is create a variable of TangoClient and instantiate it in our OnCreate(Bundle savedInstanceState)
@@ -59,11 +60,12 @@ Just after setting up the project the UI looks something like this :
                         private TangoClient mTangoClient;
 
 * Now in onCreate(Bundle savedInstanceState) add:
+
 			mTangoClient = new TangoClient(this, false,false,false);
                         TangoClient(Activity activity,bool enableVideo,bool enableDepth, bool useAreaLearning)
 
 * Now let’s get the references to UI elements where we update our MotionTracking Data in OnCreate(Bundle SavedInstanceState)
-			final TextView rot0 = (TextView) findViewById(R.id.rotation0);
+			        final TextView rot0 = (TextView) findViewById(R.id.rotation0);
         			final TextView rot1 = (TextView) findViewById(R.id.rotation1);
         			final TextView rot2 = (TextView) findViewById(R.id.rotation2);
         			final TextView rot3 = (TextView) findViewById(R.id.rotation3);
@@ -72,43 +74,47 @@ Just after setting up the project the UI looks something like this :
         			final TextView pos2 = (TextView) findViewById(R.id.positionZ);
        
 * Let’s define our poseCallBack’s onPoseUpdate function so it knows what to do when a pose is available.
-			poseCallBack = new poseUpdateListener(){
-            		@Override
-           		 public void onPoseUpdate(final VioStatus status) {
-              		final DecimalFormat fourDec = new DecimalFormat("0.0000");
-              		runOnUiThread(new Runnable() {
-                		@Override
-                		public void run() {
-                  		try {
-                    		rot0.setText(fourDec.format(status.rotation[0]));
-                    		rot1.setText(fourDec.format(status.rotation[1]));
-                    		rot2.setText(fourDec.format(status.rotation[2]));
-                    		rot3.setText(fourDec.format(status.rotation[3]));
-                    	 	pos0.setText(fourDec.format(status.translation[0]));
-                    		pos1.setText(fourDec.format(status.translation[1]));
-                    		pos2.setText(fourDec.format(status.translation[2]));
-                  	        } 
-                                catch (Exception e) {
-                    				e.printStackTrace();
-                  				}
-                }
-});
-     }
-};
+			
+                                poseCallBack = new poseUpdateListener(){
+            		        @Override
+           		        public void onPoseUpdate(final VioStatus status) {
+              		        final DecimalFormat fourDec = new DecimalFormat("0.0000");
+              		        runOnUiThread(new Runnable() {
+                		         @Override
+                		         public void run() {
+                  		         try {
+                    		              rot0.setText(fourDec.format(status.rotation[0]));
+                    		              rot1.setText(fourDec.format(status.rotation[1]));
+                    		              rot2.setText(fourDec.format(status.rotation[2]));
+                    		              rot3.setText(fourDec.format(status.rotation[3]));
+                    	 	              pos0.setText(fourDec.format(status.translation[0]));
+                    		              pos1.setText(fourDec.format(status.translation[1]));
+                    		              pos2.setText(fourDec.format(status.translation[2]));
+                  	                     } 
+                                         catch (Exception e) {
+                    			      e.printStackTrace();
+                  			}
+                                     }
+                                  });
+                                }
+                              };
 
-This code block essentially updates the UI we referenced using findViewById and update it with the values in VioStatus. This update happens whenever poseCallBack.onPoseUpdate(VioStatus status) is called.
+* This code block essentially updates the UI we referenced using findViewById and update it with the values in VioStatus. This update happens whenever poseCallBack.onPoseUpdate(VioStatus status) is called.
 Also note that we update the UI using runOnUiThread. This makes more sense as we move on to next step where we update the poses in a separate thread, and this thread being a non UI thread cannot access UI elements directly.
 
-Now let’s define another function which creates a thread and updates the poses periodically by calling poseCallBack.onPoseUpdate(VioStatus status)
-	public void poseUpdater()
-    	{
-    	 new Thread(new Runnable() {
-             @Override
-             public void run() {
+* Now let’s define another function which creates a thread and updates the poses periodically by calling poseCallBack.onPoseUpdate(VioStatus status)
+	
+                   public void poseUpdater()
+    	           {
+    	            new Thread(new Runnable() {
+                     @Override
+                    public void run() {
                  while (mTangoClient != null) {
                      try {
                          	mTangoClient.applicationDoStep();
-if (poseCallBack != null){                            poseCallBack.onPoseUpdate(mTangoClient.getLatestStatus(TangoClient.POSE_ESTIMATOR));
+                if (poseCallBack != null)
+                {                                           
+                 poseCallBack.onPoseUpdate(mTangoClient.getLatestStatus(TangoClient.POSE_ESTIMATOR));
                          }              
                          Thread.sleep(50);
                      	} catch (Exception e) {
@@ -118,9 +124,10 @@ if (poseCallBack != null){                            poseCallBack.onPoseUpdate(
             	 }
         	 }).start();
     	}
-poseUpdater function basically creates a new thread which looks for a Updated Pose every 50 milliseconds by calling TangoClient.GetLatestStatus(int PoseType). Here we are printing out the motion tracking data in the Estimator format, but feel free to change this to the Android or OpenGl formats using TangoClient.POSE_ANDROID or TangoClient.POSE_OPENGL. 
 
-Make sure to call poseUpdater() function in OnCreate to start the background thread.
-Now you can compile and run the apk on your device which looks similar to this.
+* poseUpdater function basically creates a new thread which looks for a Updated Pose every 50 milliseconds by calling TangoClient.GetLatestStatus(int PoseType). Here we are printing out the motion tracking data in the Estimator format, but feel free to change this to the Android or OpenGl formats using TangoClient.POSE_ANDROID or TangoClient.POSE_OPENGL. 
+
+* Make sure to call poseUpdater() function in OnCreate to start the background thread.
+* Now you can compile and run the apk on your device which looks similar to this.
 		
 
