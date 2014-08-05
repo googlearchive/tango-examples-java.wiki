@@ -1,4 +1,3 @@
-
 # Prerequisites :
 * TangoService.apk installed on the Tango device.
 * tango-service-client.jar (to be placed in libs folder of Project).
@@ -64,8 +63,7 @@ Just after setting up the project the UI looks something like this :
                         TangoClient(Activity activity,bool enableVideo,bool enableDepth, bool useAreaLearning)
 
 * Now let’s get the references to UI elements where we update our MotionTracking Data in OnCreate(Bundle SavedInstanceState)
-			
-                                final TextView rot0 = (TextView) findViewById(R.id.rotation0);
+			final TextView rot0 = (TextView) findViewById(R.id.rotation0);
         			final TextView rot1 = (TextView) findViewById(R.id.rotation1);
         			final TextView rot2 = (TextView) findViewById(R.id.rotation2);
         			final TextView rot3 = (TextView) findViewById(R.id.rotation3);
