@@ -82,56 +82,86 @@ import com.google.atap.tangoservice.TangoXyzIjData;
 import com.google.atap.tangoservice.Tango.OnTangoUpdateListener;
 ```
 
-* Add an interface called poseUpdateListener which listens if a pose is updated and a function poseUpdate(VioStatus status) is called back when there is an update in pose(for now it is called in thread every 50ms instead)
-			
-                        public interface poseUpdateListener{
-			       void onPoseUpdate(VioStatus pose);
-			       }
-                        private poseUpdateListener poseCallBack;
 
-* tango-service-client.jar provides a class called TangoClient which has some helper code to connect to the Tango service in its constructor. So all we have to do now is create a variable of TangoClient and instantiate it in our OnCreate(Bundle savedInstanceState)
-			 
-                        private TangoClient mTangoClient;
+* tango-native-service-client-helperlib.jar provides a class called Tango which has some helper code to connect to the Tango service. So all we have to do now is create a variable of Tango and instantiate it in our OnCreate(Bundle savedInstanceState).
+
+
+```Java
+private Tango mTango;
+```
 
 * Now in onCreate(Bundle savedInstanceState) add:
 
-			mTangoClient = new TangoClient(this, false,false,false);
-                        TangoClient(Activity activity,bool enableVideo,bool enableDepth, bool useAreaLearning)
+			mTango = new Tango(this);
 
 * Now let’s get the references to UI elements where we update our MotionTracking Data in OnCreate(Bundle SavedInstanceState)
-			        final TextView rot0 = (TextView) findViewById(R.id.rotation0);
-        			final TextView rot1 = (TextView) findViewById(R.id.rotation1);
-        			final TextView rot2 = (TextView) findViewById(R.id.rotation2);
-        			final TextView rot3 = (TextView) findViewById(R.id.rotation3);
-        			final TextView pos0 = (TextView) findViewById(R.id.positionX);
-        			final TextView pos1 = (TextView) findViewById(R.id.positionY);
-        			final TextView pos2 = (TextView) findViewById(R.id.positionZ);
-       
-* Let’s define our poseCallBack’s onPoseUpdate function so it knows what to do when a pose is available.
-			
-                                poseCallBack = new poseUpdateListener(){
-            		        @Override
-           		        public void onPoseUpdate(final VioStatus status) {
-              		        final DecimalFormat fourDec = new DecimalFormat("0.0000");
-              		        runOnUiThread(new Runnable() {
-                		         @Override
-                		         public void run() {
-                  		         try {
-                    		              rot0.setText(fourDec.format(status.rotation[0]));
-                    		              rot1.setText(fourDec.format(status.rotation[1]));
-                    		              rot2.setText(fourDec.format(status.rotation[2]));
-                    		              rot3.setText(fourDec.format(status.rotation[3]));
-                    	 	              pos0.setText(fourDec.format(status.translation[0]));
-                    		              pos1.setText(fourDec.format(status.translation[1]));
-                    		              pos2.setText(fourDec.format(status.translation[2]));
-                  	                     } 
-                                         catch (Exception e) {
-                    			      e.printStackTrace();
-                  			}
-                                     }
-                                  });
-                                }
-                              };
+
+```Java
+private Tango mTango;
+private TextView poseX;
+private TextView poseY;
+private TextView poseZ;
+private TextView poseQuaternion0;
+private TextView poseQuaternion1;
+private TextView poseQuaternion2;
+private TextView poseQuaternion3;
+public MTGLRenderer mRenderer;
+public GLSurfaceView mGLView;
+
+protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+		setContentView(R.layout.activity_motion_tracking);
+		poseX = (TextView) findViewById(R.id.poseX);
+		poseY = (TextView) findViewById(R.id.poseY);
+		poseZ = (TextView) findViewById(R.id.poseZ);
+		poseQuaternion0 = (TextView) findViewById(R.id.Quaternion1);
+		poseQuaternion1 = (TextView) findViewById(R.id.Quaternion2);
+		poseQuaternion2 = (TextView) findViewById(R.id.Quaternion3);
+		poseQuaternion3 = (TextView) findViewById(R.id.Quaternion4);
+		mGLView = (GLSurfaceView) findViewById(R.id.gl_surface_view);
+        mTango = new Tango(this);
+.....
+.....
+}
+```
+* As you can see we have created variable called MTGLRenderer mRenderer, for which the class is not defined yet. So lets define that by adding a new class called MTGLRenderer whose main functionality is render the visualization of Tango Device. But for now we will just define the skeleton of the class and worry about writing the actual rendering code later.   
+
+```Java
+public class MTGLRenderer implements GLSurfaceView.Renderer {  
+}
+```
+
+*Since we are implementing GLSurfaceView.Renderer we need to add necessary libraries and implement the unimplemented functions of the GLSurfaceView.Renderer Interface. SO after we made all these changes MTGLRenderer should look something like this: 
+
+```Java
+package com.projecttango.jmotiontrackingsample;
+
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+import android.opengl.GLSurfaceView;
+
+ class MTGLRenderer implements GLSurfaceView.Renderer {
+
+	@Override
+	public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onSurfaceChanged(GL10 gl, int width, int height) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onDrawFrame(GL10 gl) {
+		// TODO Auto-generated method stub
+		
+	}
+
+}
+```
 
 * This code block essentially updates the UI we referenced using findViewById and update it with the values in VioStatus. This update happens whenever poseCallBack.onPoseUpdate(VioStatus status) is called.
 Also note that we update the UI using runOnUiThread. This makes more sense as we move on to next step where we update the poses in a separate thread, and this thread being a non UI thread cannot access UI elements directly.
