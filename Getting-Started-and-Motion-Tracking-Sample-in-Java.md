@@ -28,107 +28,199 @@
 # Step 2 : Setup the User Interface to Display the Motion Tracking Data.
 * The user interface is determined by the xml file at : res -> layout -> activity_motion_tracking.xml
 Just after setting up the project the UI looks something like this :
-[images/MotionTacking2.0/initUI.png]]
 
-* Let’s change this UI to create a similar looking UI(see figure below) where left side represents the Pose Tags and right side represents the actual value.
 
-* This can be achieved by dragging and dropping textviews in the formwidgets on the left side into a relative layout. For now the right 0.0000’s on the right side have id’s as listed below:(Tip: Ids are something you can reference to, from UI so you can change a text’s value dynamically using code)
-  * Rotation 0 - 0.0000(id = rotation1)
-  * Rotation 1 - 0.0000(id = rotation2)
-  * Rotation 2 - 0.0000(id = rotation2)
-  * Rotation 3 - 0.0000(id = rotation3)
-  * Position X - 0.0000(id = positionX)
-  * Position Y - 0.0000(id = positionY)
-  * Position Z - 0.0000(id = positionZ)
-* With this the UI setup is complete, and these UI elements can be accessed in code using  findViewById (For Example, to find a reference to TextView Rotation 0 use: findViewByID(R.id.rotation0).
+[[Images/MotionTacking2.0/InitUI.png]]
+
+
+* Lets add some string resources in res->values->strings.xml file so we can display some static text which don't change over time.
+```XML
+<?xml version="1.0" encoding="utf-8"?>
+<resources>__
+    <string name="app_name">JMotionTrackingSample_v2</string>
+ 	<string name="Quaternion1">Q1 : </string>
+ 	<string name="Quaternion2">Q2 :</string>
+ 	<string name="Quaternion3">Q3 :</string>
+ 	<string name="Quaternion4">Q4 :</string>
+ 	<string name="Position1">Pos1:</string>
+ 	<string name="Position2">Pos2:</string>
+ 	<string name="Position3">Pos3:</string>
+</resources>
+```
+* Let’s change this UI to create a similar looking UI(see figure below) where left side shows the Motion Tracking Data and right side is GLSurfaceView which visualizes the device moment using OpenGL. If you are not familiar with creating UIs or using Layouts in Android, copy paste the content from res->layout->activity_motion_tracking.xml from the sample project into your xml file. Below UI is created using Linear Layout and Android weights. Also below UI is a representation of the device Google->Nexus 7(1200 x 1900) on Landscape mode.
+
+[[Images/MotionTacking2.0/ChangedUI.png]]
+
+*If you examine the contents of the layout xml file there are few ids like shown below which you can access via code and change its value dynamically. For example this id poseX can now be accessed in code using the line : poseX = (TextView) findViewById(R.id.poseX); Now poseX can set be set with whatever value which will be displayed on the UI.
+
+```XML
+<LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="0dip"
+            android:layout_weight="1"
+            android:orientation="horizontal" >
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/Position1" />
+            <TextView
+                android:id="@+id/poseX"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+</LinearLayout>
+```
+
+* With this the UI setup is complete and we can now move on to writing the actual code to access Tango Data.
 
 # Step 3: Write code in motiontracking.java to access Tango Data and update it on UI.
-* Import necessary libraries to access Tango Data
+* Import necessary libraries to access Tango Data.
 
-			import com.google.atap.tangoclient.TangoClient;
- 		        import com.google.atap.tangoapi.VioStatus;
+```Java
+import com.google.atap.tangoservice.Tango;
+import com.google.atap.tangoservice.TangoPoseData;
+import com.google.atap.tangoservice.TangoXyzIjData;
+import com.google.atap.tangoservice.Tango.OnTangoUpdateListener;
+```
 
 
-* Add an interface called poseUpdateListener which listens if a pose is updated and a function poseUpdate(VioStatus status) is called back when there is an update in pose(for now it is called in thread every 50ms instead)
-			
-                        public interface poseUpdateListener{
-			       void onPoseUpdate(VioStatus pose);
-			       }
-                        private poseUpdateListener poseCallBack;
+* tango-native-service-client-helperlib.jar provides a class called Tango which has some helper code to connect to the Tango service. So all we have to do now is create a variable of Tango and instantiate it in our OnCreate(Bundle savedInstanceState).
 
-* tango-service-client.jar provides a class called TangoClient which has some helper code to connect to the Tango service in its constructor. So all we have to do now is create a variable of TangoClient and instantiate it in our OnCreate(Bundle savedInstanceState)
-			 
-                        private TangoClient mTangoClient;
+
+```Java
+private Tango mTango;
+```
 
 * Now in onCreate(Bundle savedInstanceState) add:
 
-			mTangoClient = new TangoClient(this, false,false,false);
-                        TangoClient(Activity activity,bool enableVideo,bool enableDepth, bool useAreaLearning)
+			mTango = new Tango(this);
 
 * Now let’s get the references to UI elements where we update our MotionTracking Data in OnCreate(Bundle SavedInstanceState)
-			        final TextView rot0 = (TextView) findViewById(R.id.rotation0);
-        			final TextView rot1 = (TextView) findViewById(R.id.rotation1);
-        			final TextView rot2 = (TextView) findViewById(R.id.rotation2);
-        			final TextView rot3 = (TextView) findViewById(R.id.rotation3);
-        			final TextView pos0 = (TextView) findViewById(R.id.positionX);
-        			final TextView pos1 = (TextView) findViewById(R.id.positionY);
-        			final TextView pos2 = (TextView) findViewById(R.id.positionZ);
-       
-* Let’s define our poseCallBack’s onPoseUpdate function so it knows what to do when a pose is available.
-			
-                                poseCallBack = new poseUpdateListener(){
-            		        @Override
-           		        public void onPoseUpdate(final VioStatus status) {
-              		        final DecimalFormat fourDec = new DecimalFormat("0.0000");
-              		        runOnUiThread(new Runnable() {
-                		         @Override
-                		         public void run() {
-                  		         try {
-                    		              rot0.setText(fourDec.format(status.rotation[0]));
-                    		              rot1.setText(fourDec.format(status.rotation[1]));
-                    		              rot2.setText(fourDec.format(status.rotation[2]));
-                    		              rot3.setText(fourDec.format(status.rotation[3]));
-                    	 	              pos0.setText(fourDec.format(status.translation[0]));
-                    		              pos1.setText(fourDec.format(status.translation[1]));
-                    		              pos2.setText(fourDec.format(status.translation[2]));
-                  	                     } 
-                                         catch (Exception e) {
-                    			      e.printStackTrace();
-                  			}
-                                     }
-                                  });
-                                }
-                              };
 
-* This code block essentially updates the UI we referenced using findViewById and update it with the values in VioStatus. This update happens whenever poseCallBack.onPoseUpdate(VioStatus status) is called.
-Also note that we update the UI using runOnUiThread. This makes more sense as we move on to next step where we update the poses in a separate thread, and this thread being a non UI thread cannot access UI elements directly.
+```Java
+private Tango mTango;
+private TextView poseX;
+private TextView poseY;
+private TextView poseZ;
+private TextView poseQuaternion0;
+private TextView poseQuaternion1;
+private TextView poseQuaternion2;
+private TextView poseQuaternion3;
+public MTGLRenderer mRenderer;
+public GLSurfaceView mGLView;
 
-* Now let’s define another function which creates a thread and updates the poses periodically by calling poseCallBack.onPoseUpdate(VioStatus status)
-	
-                   public void poseUpdater()
-    	           {
-    	            new Thread(new Runnable() {
-                     @Override
-                    public void run() {
-                 while (mTangoClient != null) {
-                     try {
-                         	mTangoClient.applicationDoStep();
-                if (poseCallBack != null)
-                {                                           
-                 poseCallBack.onPoseUpdate(mTangoClient.getLatestStatus(TangoClient.POSE_ESTIMATOR));
-                         }              
-                         Thread.sleep(50);
-                     	} catch (Exception e) {
-                         		e.printStackTrace();
-                     		}
-                 		}
-            	 }
-        	 }).start();
-    	}
+protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+		setContentView(R.layout.activity_motion_tracking);
+		poseX = (TextView) findViewById(R.id.poseX);
+		poseY = (TextView) findViewById(R.id.poseY);
+		poseZ = (TextView) findViewById(R.id.poseZ);
+		poseQuaternion0 = (TextView) findViewById(R.id.Quaternion1);
+		poseQuaternion1 = (TextView) findViewById(R.id.Quaternion2);
+		poseQuaternion2 = (TextView) findViewById(R.id.Quaternion3);
+		poseQuaternion3 = (TextView) findViewById(R.id.Quaternion4);
+		mGLView = (GLSurfaceView) findViewById(R.id.gl_surface_view);
+        mTango = new Tango(this);
+.....
+.....
+}
+```
+* As you can see we have created variable called MTGLRenderer mRenderer, for which the class is not defined yet. So lets define that by adding a new class called MTGLRenderer whose main functionality is render the visualization of Tango Device. But for now we will just define the skeleton of the class and worry about writing the actual rendering code later.   
 
-* poseUpdater function basically creates a new thread which looks for a Updated Pose every 50 milliseconds by calling TangoClient.GetLatestStatus(int PoseType). Here we are printing out the motion tracking data in the Estimator format, but feel free to change this to the Android or OpenGl formats using TangoClient.POSE_ANDROID or TangoClient.POSE_OPENGL. 
+```Java
+public class MTGLRenderer implements GLSurfaceView.Renderer {  
+}
+```
 
-* Make sure to call poseUpdater() function in OnCreate to start the background thread.
-* Now you can compile and run the apk on your device which looks similar to this.
+* Since we are implementing GLSurfaceView.Renderer we need to add necessary libraries and implement the unimplemented functions of the GLSurfaceView.Renderer Interface.
+
+```Java
+@Override
+	public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+		// TODO Auto-generated method stub
 		
+	}
 
+	@Override
+	public void onSurfaceChanged(GL10 gl, int width, int height) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onDrawFrame(GL10 gl) {
+		// TODO Auto-generated method stub
+		
+	}
+```
+
+* So after we made all these changes MTGLRenderer should look something like this: 
+
+```Java
+package com.projecttango.jmotiontrackingsample;
+
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+import android.opengl.GLSurfaceView;
+
+ class MTGLRenderer implements GLSurfaceView.Renderer {
+
+	@Override
+	public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onSurfaceChanged(GL10 gl, int width, int height) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onDrawFrame(GL10 gl) {
+		// TODO Auto-generated method stub
+		
+	}
+
+}
+```
+
+* Now go back to MotionTracking.java and lets define our callback function to say what it should when a pose is available. For now lets update the UI with its data and forget about rendering the visualization.
+
+```Java
+mTango.connectListener(new OnTangoUpdateListener() {
+			final DecimalFormat fourDec = new DecimalFormat("0.0000");
+
+			@Override
+			public void onPoseAvailable(final TangoPoseData pos
+				runOnUiThread(new Runnable() {
+					@Override
+					public void run() {
+						poseX.setText(fourDec.format(pose.translation[0]));
+						poseY.setText(fourDec.format(pose.translation[1]));
+						poseZ.setText(fourDec.format(pose.translation[2]));
+						poseQuaternion0.setText(fourDec
+								.format(pose.rotation[0]));
+						poseQuaternion1.setText(fourDec
+								.format(pose.rotation[1]));
+						poseQuaternion2.setText(fourDec
+								.format(pose.rotation[2]));
+						poseQuaternion3.setText(fourDec
+								.format(pose.rotation[3]));
+					}
+				});
+			}
+
+			@Override
+			public void onXyzIjAvailable(TangoXyzIjData arg0) {
+				// TODO Auto-generated method stub
+			}
+		});
+		mTango.connect();
+``` 
+
+* With this addition you should be able to compile the apk and see the Motion  Tracking data updating with a blank screen on the right. (See figure below).
+
+
+
+		
