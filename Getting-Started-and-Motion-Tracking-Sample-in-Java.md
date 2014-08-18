@@ -184,8 +184,13 @@ import android.opengl.GLSurfaceView;
 
 }
 ```
+* Now go back to MotionTracking.java and initialize the GLSurfaceView from UI with mGLView and set its renderer.
 
-* Now go back to MotionTracking.java and lets define our callback function to say what it should when a pose is available. For now lets update the UI with its data and forget about rendering the visualization.
+```Java
+mRenderer = new MTGLRenderer();
+mGLView.setRenderer(mRenderer);
+```
+* Lets define our callback function to say what it should do when a pose is available. For now lets update the UI with its data and forget about rendering the visualization.
 
 ```Java
 mTango.connectListener(new OnTangoUpdateListener() {
@@ -223,5 +228,5 @@ mTango.connectListener(new OnTangoUpdateListener() {
 [[Images/MotionTacking2.0/Final.png]]
 
 
-
+* As you can see we are now able to see the Motion Tracking Data coming and getting updated in our UI. Now lets write some code to actually render an Object using this data in a OpenGL context. 
 		
