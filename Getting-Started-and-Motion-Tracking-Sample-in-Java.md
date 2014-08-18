@@ -20,7 +20,7 @@
 * Hit Next button twice and leave the default settings in both the screens. In Create Activity setting, make sure to check the Create Activity Box and select the Blank Activity option and click next.
 
 * In the Blank Activity setting change the Activity name to MotionTracking. This should automatically update the Layout Name to activity_motion_tracking, if not, change the layout name to  activity_motion_tracking and click finish.
-* Now a basic hello world Android application is setup. But we want to be able to access the Tango capabilities as well. To do this copy tango-service-client.jar file into MotionTrackingSample -> libs folder.
+* Now a basic hello world Android application is setup. But we want to be able to access the Tango capabilities as well. To do this copy tango-native-service-client-helperlib.jar file into jmotiontrackingsample -> libs folder.
 * Now this step of setting up the project is complete and we can move on to setting up the User Interface.
 
 ***
@@ -28,6 +28,7 @@
 # Step 2 : Setup the User Interface to Display the Motion Tracking Data.
 * The user interface is determined by the xml file at : res -> layout -> activity_motion_tracking.xml
 Just after setting up the project the UI looks something like this :
+[images/MotionTacking2.0/initUI.png]]
 
 * Let’s change this UI to create a similar looking UI(see figure below) where left side represents the Pose Tags and right side represents the actual value.
 
