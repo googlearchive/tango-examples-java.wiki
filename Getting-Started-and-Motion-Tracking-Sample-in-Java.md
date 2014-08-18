@@ -131,7 +131,29 @@ public class MTGLRenderer implements GLSurfaceView.Renderer {
 }
 ```
 
-*Since we are implementing GLSurfaceView.Renderer we need to add necessary libraries and implement the unimplemented functions of the GLSurfaceView.Renderer Interface. SO after we made all these changes MTGLRenderer should look something like this: 
+* Since we are implementing GLSurfaceView.Renderer we need to add necessary libraries and implement the unimplemented functions of the GLSurfaceView.Renderer Interface.
+
+```Java
+@Override
+	public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onSurfaceChanged(GL10 gl, int width, int height) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onDrawFrame(GL10 gl) {
+		// TODO Auto-generated method stub
+		
+	}
+```
+
+* So after we made all these changes MTGLRenderer should look something like this: 
 
 ```Java
 package com.projecttango.jmotiontrackingsample;
@@ -163,34 +185,42 @@ import android.opengl.GLSurfaceView;
 }
 ```
 
-* This code block essentially updates the UI we referenced using findViewById and update it with the values in VioStatus. This update happens whenever poseCallBack.onPoseUpdate(VioStatus status) is called.
-Also note that we update the UI using runOnUiThread. This makes more sense as we move on to next step where we update the poses in a separate thread, and this thread being a non UI thread cannot access UI elements directly.
+* Now go back to MotionTracking.java and lets define our callback function to say what it should when a pose is available. For now lets update the UI with its data and forget about rendering the visualization.
 
-* Now let’s define another function which creates a thread and updates the poses periodically by calling poseCallBack.onPoseUpdate(VioStatus status)
-	
-                   public void poseUpdater()
-    	           {
-    	            new Thread(new Runnable() {
-                     @Override
-                    public void run() {
-                 while (mTangoClient != null) {
-                     try {
-                         	mTangoClient.applicationDoStep();
-                if (poseCallBack != null)
-                {                                           
-                 poseCallBack.onPoseUpdate(mTangoClient.getLatestStatus(TangoClient.POSE_ESTIMATOR));
-                         }              
-                         Thread.sleep(50);
-                     	} catch (Exception e) {
-                         		e.printStackTrace();
-                     		}
-                 		}
-            	 }
-        	 }).start();
-    	}
+```Java
+mTango.connectListener(new OnTangoUpdateListener() {
+			final DecimalFormat fourDec = new DecimalFormat("0.0000");
 
-* poseUpdater function basically creates a new thread which looks for a Updated Pose every 50 milliseconds by calling TangoClient.GetLatestStatus(int PoseType). Here we are printing out the motion tracking data in the Estimator format, but feel free to change this to the Android or OpenGl formats using TangoClient.POSE_ANDROID or TangoClient.POSE_OPENGL. 
+			@Override
+			public void onPoseAvailable(final TangoPoseData pos
+				runOnUiThread(new Runnable() {
+					@Override
+					public void run() {
+						poseX.setText(fourDec.format(pose.translation[0]));
+						poseY.setText(fourDec.format(pose.translation[1]));
+						poseZ.setText(fourDec.format(pose.translation[2]));
+						poseQuaternion0.setText(fourDec
+								.format(pose.rotation[0]));
+						poseQuaternion1.setText(fourDec
+								.format(pose.rotation[1]));
+						poseQuaternion2.setText(fourDec
+								.format(pose.rotation[2]));
+						poseQuaternion3.setText(fourDec
+								.format(pose.rotation[3]));
+					}
+				});
+			}
 
-* Make sure to call poseUpdater() function in OnCreate to start the background thread.
-* Now you can compile and run the apk on your device which looks similar to this.
+			@Override
+			public void onXyzIjAvailable(TangoXyzIjData arg0) {
+				// TODO Auto-generated method stub
+			}
+		});
+		mTango.connect();
+``` 
+
+* With this addition you should be able to compile the apk and see the Motion  Tracking data updating with a blank screen on the right. (See figure below).
+
+
+
 		
