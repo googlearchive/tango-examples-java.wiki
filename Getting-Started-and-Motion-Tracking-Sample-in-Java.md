@@ -220,6 +220,7 @@ mTango.connectListener(new OnTangoUpdateListener() {
 ``` 
 
 * With this addition you should be able to compile the apk and see the Motion  Tracking data updating with a blank screen on the right. (See figure below).
+[[Images/MotionTacking2.0/Final.png]]
 
 
 
