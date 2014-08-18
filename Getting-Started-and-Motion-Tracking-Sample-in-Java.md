@@ -1,6 +1,6 @@
 # Prerequisites :
-* TangoService.apk installed on the Tango device.
-* tango-service-client.jar (to be placed in libs folder of Project).
+* Build on device must be or later than 140808A.
+* tango_native_service_client_helperlib.jar (to be placed in libs folder of Project).
 * Familiarity with how layouts (UI),thread, runnable classes work in Android.
 * Android SDK installed on the development machine
 
@@ -9,9 +9,9 @@
 # Step 1 - Project Setup:
 * Open Eclipse -> File -> Android Application Project
 * Let’s setup the basics of the project :
- *  Application Name : MotionTrackingSample 
- *  Project Name : MotionTrackingSample
- *  Package Name : com.example.motiontrackingsample
+ *  Application Name : JMotionTrackingSample 
+ *  Project Name : JMotionTrackingSample
+ *  Package Name : com.google.atap.motiontrackingsample
  *  Minimum RequiredSDK : API 17
  *  Target SDK: API 19
  *  Compile with : API 19
