@@ -28,26 +28,59 @@
 # Step 2 : Setup the User Interface to Display the Motion Tracking Data.
 * The user interface is determined by the xml file at : res -> layout -> activity_motion_tracking.xml
 Just after setting up the project the UI looks something like this :
-[images/MotionTacking2.0/initUI.png]]
 
-* Let’s change this UI to create a similar looking UI(see figure below) where left side represents the Pose Tags and right side represents the actual value.
 
-* This can be achieved by dragging and dropping textviews in the formwidgets on the left side into a relative layout. For now the right 0.0000’s on the right side have id’s as listed below:(Tip: Ids are something you can reference to, from UI so you can change a text’s value dynamically using code)
-  * Rotation 0 - 0.0000(id = rotation1)
-  * Rotation 1 - 0.0000(id = rotation2)
-  * Rotation 2 - 0.0000(id = rotation2)
-  * Rotation 3 - 0.0000(id = rotation3)
-  * Position X - 0.0000(id = positionX)
-  * Position Y - 0.0000(id = positionY)
-  * Position Z - 0.0000(id = positionZ)
-* With this the UI setup is complete, and these UI elements can be accessed in code using  findViewById (For Example, to find a reference to TextView Rotation 0 use: findViewByID(R.id.rotation0).
+[[Images/MotionTacking2.0/InitUI.png]]
+
+
+* Lets add some string resources in res->values->strings.xml file so we can display some static text which don't change over time.
+```XML
+<?xml version="1.0" encoding="utf-8"?>
+<resources>__
+    <string name="app_name">JMotionTrackingSample_v2</string>
+ 	<string name="Quaternion1">Q1 : </string>
+ 	<string name="Quaternion2">Q2 :</string>
+ 	<string name="Quaternion3">Q3 :</string>
+ 	<string name="Quaternion4">Q4 :</string>
+ 	<string name="Position1">Pos1:</string>
+ 	<string name="Position2">Pos2:</string>
+ 	<string name="Position3">Pos3:</string>
+</resources>
+```
+* Let’s change this UI to create a similar looking UI(see figure below) where left side shows the Motion Tracking Data and right side is GLSurfaceView which visualizes the device moment using OpenGL. If you are not familiar with creating UIs or using Layouts in Android, copy paste the content from res->layout->activity_motion_tracking.xml from the sample project into your xml file. Below UI is created using Linear Layout and Android weights. Also below UI is a representation of the device Google->Nexus 7(1200 x 1900) on Landscape mode.
+
+[[Images/MotionTacking2.0/ChangedUI.png]]
+
+*If you examine the contents of the layout xml file there are few ids like shown below which you can access via code and change its value dynamically. For example this id poseX can now be accessed in code using the line : poseX = (TextView) findViewById(R.id.poseX); Now poseX can set be set with whatever value which will be displayed on the UI.
+
+```XML
+<LinearLayout
+            android:layout_width="fill_parent"
+            android:layout_height="0dip"
+            android:layout_weight="1"
+            android:orientation="horizontal" >
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/Position1" />
+            <TextView
+                android:id="@+id/poseX"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+</LinearLayout>
+```
+
+* With this the UI setup is complete and we can now move on to writing the actual code to access Tango Data.
 
 # Step 3: Write code in motiontracking.java to access Tango Data and update it on UI.
-* Import necessary libraries to access Tango Data
+* Import necessary libraries to access Tango Data.
 
-			import com.google.atap.tangoclient.TangoClient;
- 		        import com.google.atap.tangoapi.VioStatus;
-
+```Java
+import com.google.atap.tangoservice.Tango;
+import com.google.atap.tangoservice.TangoPoseData;
+import com.google.atap.tangoservice.TangoXyzIjData;
+import com.google.atap.tangoservice.Tango.OnTangoUpdateListener;
+```
 
 * Add an interface called poseUpdateListener which listens if a pose is updated and a function poseUpdate(VioStatus status) is called back when there is an update in pose(for now it is called in thread every 50ms instead)
 			
@@ -131,4 +164,3 @@ Also note that we update the UI using runOnUiThread. This makes more sense as we
 * Make sure to call poseUpdater() function in OnCreate to start the background thread.
 * Now you can compile and run the apk on your device which looks similar to this.
 		
-
