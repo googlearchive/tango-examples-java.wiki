@@ -229,4 +229,304 @@ mTango.connectListener(new OnTangoUpdateListener() {
 
 
 * As you can see we are now able to see the Motion Tracking Data coming and getting updated in our UI. Now lets write some code to actually render an Object using this data in a OpenGL context. 
+
+# Step 4: Rendering:
+* First we need to define what objects we want to render in our scene. For starters, lets assume we want to draw a Grid which represents the floor and a camera frustum which represents the Tango Device.
+* So as a first step lets define our Grid by creating a new class called Grid in the package com.projecttango.jmotiontrackingsample.renderables.
+
+* Now lets add few basic properties of this class like shadercode, grid range, model matrix,
+model view matrix and model view projection matrix. 
+
+```Java
+private static final String vertexShaderCode = 
+			"uniform mat4 uMVPMatrix;" 
+			+"attribute vec4 vPosition;" 
+			+"void main() {" 
+			+"gl_Position = uMVPMatrix * vPosition;" 
+			+"}";
+	private static final String fragmentShaderCode = 
+			"precision mediump float;"
+			+ "uniform vec4 vColor;" 
+			+ "void main() {"
+			+ " gl_FragColor = vec4(0.8,0.8,0.8,1.0);" 
+			+ "}";
+
+	private static final int GRID_RANGE_M = 100;
+	private static final int BYTES_PER_FLOAT = 4;
+	private FloatBuffer mVertexBuffer;
+	private final int mProgram;
+	private float[] modelMatrix = new float[16];
+	private float[] mvMatrix = new float[16];
+	private float[] mvpMatrix = new float[16];
+	private int mPosHandle;
+	private int mMVPMatrixHandle;
+	static final int COORDS_PER_VERTEX = 3;
+```
+
+* Now before we write our constructor for Grid lets define a static function in MTGLRenderer.java class  which compiles a shader and returns a handle to it.
+ 
+In MTGLRenderer.java
+
+```Java
+public static int loadShader(int type, String shaderCode) {
+		// create a vertex shader type (GLES20.GL_VERTEX_SHADER)
+		// or a fragment shader type (GLES20.GL_FRAGMENT_SHADER)
+		int shader = GLES20.glCreateShader(type);
+
+		// add the source code to the shader and compile it
+		GLES20.glShaderSource(shader, shaderCode);
+		GLES20.glCompileShader(shader);
+
+		return shader;
+}
+```
+
+Please be aware this might require you to import android.opengl.GLES20 library.
+
+* Now since the the function to compile shader code is ready, lets define our Grid constructor which basically initializes our vertex buffer and create a handle for the gl context. Again please be aware you might have to import necessary libraries.
+
+```Java
+public Grid() {
+		ByteBuffer vertexByteBuffer = ByteBuffer
+				.allocateDirect((GRID_RANGE_M * 2 + 1) * 4 * 3
+						* BYTES_PER_FLOAT);
+		vertexByteBuffer.order(ByteOrder.nativeOrder());
+		mVertexBuffer = vertexByteBuffer.asFloatBuffer();
+		for (int x = -GRID_RANGE_M; x <= GRID_RANGE_M; x++) {
+			mVertexBuffer.put(new float[] { x, 0f, (float) -GRID_RANGE_M });
+			mVertexBuffer.put(new float[] { x, 0f, (float) GRID_RANGE_M });
+		}
+
+		for (int z = -GRID_RANGE_M; z <= GRID_RANGE_M; z++) {
+			mVertexBuffer.put(new float[] { (float) -GRID_RANGE_M, 0f, z });
+			mVertexBuffer.put(new float[] { (float) GRID_RANGE_M, 0f, z });
+		}
+		int vertexShader = MTGLRenderer.loadShader(GLES20.GL_VERTEX_SHADER,
+				vertexShaderCode);
+		int fragShader = MTGLRenderer.loadShader(GLES20.GL_FRAGMENT_SHADER,
+				fragmentShaderCode);
+		mProgram = GLES20.glCreateProgram();
+		GLES20.glAttachShader(mProgram, vertexShader);
+		GLES20.glAttachShader(mProgram, fragShader);
+		GLES20.glLinkProgram(mProgram);
+
+		Matrix.setIdentityM(modelMatrix, 0);
+}
+```
+
+* Now lets define a function which tells opengl what to do when you want to draw the grid.
+
+```Java
+public void draw(float[] viewMatrix, float[] projectionMatrix) {
+		GLES20.glUseProgram(mProgram);
+		mVertexBuffer.position(0);
+		Matrix.setIdentityM(mvMatrix, 0);
+		Matrix.setIdentityM(mvpMatrix, 0);
+		Matrix.multiplyMM(mvMatrix, 0, viewMatrix, 0, modelMatrix, 0);
+		Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, mvMatrix, 0);
+
+		mPosHandle = GLES20.glGetAttribLocation(mProgram, "vPosition");
+		GLES20.glVertexAttribPointer(mPosHandle, COORDS_PER_VERTEX,
+				GLES20.GL_FLOAT, false, 0, mVertexBuffer);
+		GLES20.glEnableVertexAttribArray(mPosHandle);
 		
+		mMVPMatrixHandle = GLES20.glGetUniformLocation(mProgram, "uMVPMatrix");
+		GLES20.glUniformMatrix4fv(mMVPMatrixHandle, 1, false, mvpMatrix, 0);
+		
+		GLES20.glLineWidth(3);
+		GLES20.glDrawArrays(GLES20.GL_LINES, 0, (GRID_RANGE_M * 2 + 1) * 4);
+}
+```
+
+In the above function we are basically taking two float[16] arrays which defines the view and projection matrices, multiply them to make a ModelViewMatrix and pass it to the shader using glUniformMatrix4fv call. Also note that we are enabling our vertex buffer using glEnableVertexAttribArray call. Finally, we draw the grid by calling the glDrawArrays call.
+
+* Now lets setup our MTGLRenderer to draw the grid. Firstly we need to do a basic set up of defining our view and projection matrices, along with the back ground color. To know more about this setup please refer to Android tutorial about Graphics.
+
+```Java
+package com.projecttango.jmotiontrackingsample;
+
+import static android.opengl.GLES20.GL_DEPTH_TEST;
+import static android.opengl.GLES20.glClearColor;
+import static android.opengl.GLES20.glEnable;
+import static android.opengl.GLES20.glViewport;
+import static android.opengl.Matrix.setLookAtM;
+
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+
+import com.projecttango.jmotiontrackingsample.Renderables.Grid;
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import android.opengl.Matrix;
+
+public class MTGLRenderer implements GLSurfaceView.Renderer {
+	
+	private Grid mFloorGrid;
+	private float[] mViewMatrix = new float[16];
+	private static final float CAMERA_FOV = 45f, CAMERA_NEAR = 1f,
+			CAMERA_FAR = 200f;
+	
+	private float mCameraAspect;
+	private float[] mProjectionMatrix = new float[16];
+
+	@Override
+	public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+		// TODO Auto-generated method stub
+		glClearColor(0.5f, 1f, 1f, 1.0f);
+		glEnable(GL_DEPTH_TEST);
+		Matrix.setIdentityM(mViewMatrix, 0);
+		setLookAtM(mViewMatrix, 0, 0f, 0f, 10f, 0f, 0f, 0f, 0f, 1f, 0f);
+	}
+
+	@Override
+	public void onSurfaceChanged(GL10 gl, int width, int height) {
+		// TODO Auto-generated method stub
+		glViewport(0, 0, width, height);
+		mCameraAspect = (float) width / height;
+		Matrix.perspectiveM(mProjectionMatrix, 0, CAMERA_FOV, mCameraAspect,
+				CAMERA_NEAR, CAMERA_FAR);
+	}
+
+	@Override
+	public void onDrawFrame(GL10 gl) {
+		// TODO Auto-generated method stub
+		GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+	}
+	
+	public static int loadShader(int type, String shaderCode) {
+		// create a vertex shader type (GLES20.GL_VERTEX_SHADER)
+		// or a fragment shader type (GLES20.GL_FRAGMENT_SHADER)
+		int shader = GLES20.glCreateShader(type);
+
+		// add the source code to the shader and compile it
+		GLES20.glShaderSource(shader, shaderCode);
+		GLES20.glCompileShader(shader);
+
+		return shader;
+	}
+
+}
+```
+
+* With this step it should like something like this: 
+
+[[Images/MotionTacking2.0/DrawSetup.png]]
+
+* Now lets add Grid to the opengl scene and change the background color to white. Also change our view matrix's eye to 0,10,10 , to give bird's eye view effect. ( Tip: setLookAtM call is very similar to gluLookAt where you specify an eye, a center and an up vector). After this we call the Grid's draw() function in the onDrawFrame which is called every draw call.
+
+```Java 
+...
+...
+private Grid mFloorGrid;
+
+@Ovveride
+public void onSurfaceCreated(GL10 gl, EGLConfig config){
+...
+...
+  glClearColor(1.0f, 1f, 1f, 1.0f);
+  setLookAtM(mViewMatrix, 0, 0f,10f, 10f, 0f, 0f, 0f, 0f, 1f, 0f);
+  mFloorGrid = new Grid();
+...
+...
+}
+
+@Override
+public void onDrawFrame(GL10 gl) {
+...
+  mFloorGrid.draw(mViewMatrix, mProjectionMatrix);
+...
+}
+```
+* Now after compiling and running it looks something like this:
+
+[[Images/MotionTacking2.0/ViewSetup.png]]
+
+* Next step is to define the object which represents the Tango Device and update its position using the motion tracking data. Lets create a new class called CameraFrustrum in the renderables package and define the its vertex buffer and Opengl context like we did for the Grid.
+
+package com.projecttango.jmotiontrackingsample.Renderables;
+
+```Java
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+
+import com.projecttango.jmotiontrackingsample.MTGLRenderer;
+
+import android.opengl.GLES20;
+import android.opengl.Matrix;
+
+public class CameraFrustrum {
+	
+	private float[] mTranslation = new float[3];
+
+	private FloatBuffer mVertexBuffer, mColorBuffer;
+	private final String vertexShaderCode =
+			"uniform mat4 uMVPMatrix;"
+			+ "attribute vec4 vPosition;"
+			+ "attribute vec4 aColor;"
+			+ "varying vec4 vColor;"
+			+ "void main() {"+
+			"  vColor=aColor;" 
+			+ "gl_Position = uMVPMatrix * vPosition;"
+			+ "}";
+
+	private final String fragmentShaderCode = 
+			"precision mediump float;"
+			+ "varying vec4 vColor;" 
+			+ "void main() {"
+			+ "gl_FragColor = vColor;" + 
+			"}";
+
+	private float vertices[] = { 1.5f, 0, 0, 0, 0, 0,
+
+	0, 1.5f, 0, 0, 0, 0,
+
+	0, 0, 1.5f, 0, 0, 0 };
+
+	private float colors[] = { 1.0f, 0.0f, 0.0f, 1.0f,
+			1.0f, 0.0f, 0.0f, 1.0f,
+			
+			0.0f, 1.0f, 0.0f, 1.0f,
+			0.0f, 1.0f, 0.0f, 1.0f,
+			
+			0.0f, 0.0f, 1.0f, 1.0f,
+			0.0f, 0.0f, 1.0f, 1.0f, };
+
+	private float[] modelMatrix = new float[16];
+	private float[] mvMatrix = new float[16];
+	private float[] mvpMatrix = new float[16];
+
+	private final int mProgram;
+	private int mPosHandle, mColorHandle;
+	static final int COORDS_PER_VERTEX = 3;
+	private int mMVPMatrixHandle;
+
+	public CameraFrustrum() {
+		Matrix.setIdentityM(modelMatrix, 0);
+
+		ByteBuffer byteBuf = ByteBuffer.allocateDirect(vertices.length * 4);
+		byteBuf.order(ByteOrder.nativeOrder());
+		mVertexBuffer = byteBuf.asFloatBuffer();
+		mVertexBuffer.put(vertices);
+		mVertexBuffer.position(0);
+
+		ByteBuffer cByteBuff = ByteBuffer.allocateDirect(colors.length * 4);
+		cByteBuff.order(ByteOrder.nativeOrder());
+		mColorBuffer = cByteBuff.asFloatBuffer();
+		mColorBuffer.put(colors);
+		mColorBuffer.position(0);
+
+		int vertexShader = MTGLRenderer.loadShader(GLES20.GL_VERTEX_SHADER,
+				vertexShaderCode);
+		int fragShader = MTGLRenderer.loadShader(GLES20.GL_FRAGMENT_SHADER,
+				fragmentShaderCode);
+		mProgram = GLES20.glCreateProgram();
+		GLES20.glAttachShader(mProgram, vertexShader);
+		GLES20.glAttachShader(mProgram, fragShader);
+		GLES20.glLinkProgram(mProgram);
+	}
+}
+```
+
+
+
