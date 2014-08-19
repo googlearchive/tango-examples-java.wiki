@@ -458,7 +458,7 @@ import android.opengl.Matrix;
 public class CameraFrustrum {
 	
 	private float[] mTranslation = new float[3];
-
+        private float[] mQuaternionM = new float[16];
 	private FloatBuffer mVertexBuffer, mColorBuffer;
 	private final String vertexShaderCode =
 			"uniform mat4 uMVPMatrix;"
@@ -527,6 +527,202 @@ public class CameraFrustrum {
 	}
 }
 ```
+Note that we have properties mTranslation and mQuaternion to define the position and orientation of Camera frustrum within the OpenGL scene.
+
+* Now again like in Grid, lets add a function to tell OpenGl what to do when you want to draw this object. 
+
+```Java
+public void draw(float[] viewMatrix, float[] projectionMatrix) {
+
+		GLES20.glUseProgram(mProgram);
+		updateViewMatrix(viewMatrix);
+
+		Matrix.setIdentityM(mvMatrix, 0);
+		Matrix.setIdentityM(mvpMatrix, 0);
+		Matrix.multiplyMM(mvMatrix, 0, viewMatrix, 0, modelMatrix, 0);
+		Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, mvMatrix, 0);
+
+		mPosHandle = GLES20.glGetAttribLocation(mProgram, "vPosition");
+		GLES20.glVertexAttribPointer(mPosHandle, COORDS_PER_VERTEX,
+				GLES20.GL_FLOAT, false, 0, mVertexBuffer);
+		GLES20.glEnableVertexAttribArray(mPosHandle);
+
+		mColorHandle = GLES20.glGetAttribLocation(mProgram, "aColor");
+		GLES20.glVertexAttribPointer(mColorHandle, 4, GLES20.GL_FLOAT, false,
+				0, mColorBuffer);
+		GLES20.glEnableVertexAttribArray(mColorHandle);
+
+		mMVPMatrixHandle = GLES20.glGetUniformLocation(mProgram, "uMVPMatrix");
+		GLES20.glUniformMatrix4fv(mMVPMatrixHandle, 1, false, mvpMatrix, 0);
+		GLES20.glLineWidth(5);
+		GLES20.glDrawArrays(GLES20.GL_LINES, 0, 6);
+
+}
+```
+The only difference here is we are also enabling a color buffer so we can draw different color for each line.We also call UpdateViewMatrix() function which makes the camera follow CameraFrustrum object (Function definition is shown below. 
+
+```Java
+public void updateViewMatrix(float[] viewMatrix) {
+	Matrix.setLookAtM(viewMatrix, 0, mTranslation[0],[1] + 5.0f, mTranslation[2] + 5.0f,
+			mTranslation[0], mTranslation[1], mTranslation[2], 0, 1, 0);
+}
+```
+
+The above code basically asks the camera to look at wherever the CameraFrustrum is where the eyepoint is 5 meters above and 5 meters behind the CameraFrustrum.
+
+* Now the only missing part is an update function which updates the position of CameraFrustrum itself when ever the motion tracking data is available. Lets define that function : 
+
+```Java
+public void updateModelMatrix(float[] translation, float[] quaternion) {
+
+		mTranslation = translation;
+        Matrix.setIdentityM(modelMatrix, 0);
+		Matrix.translateM(modelMatrix, 0, translation[0], translation[1],
+				translation[2]);
+
+}
+```
+The above code blocks sets the object position with whatever value is present in the translation array. But we also want to able set the rotation/ orientation of the device. To do that, the quaternion float array(float[4]) which we get from the MotionTracking should be first converted into a Quaternion Matrix(float[16]). Now lets define a function to convert a quaternion into Quaternion Matrix. (Also to convert a quaternion into quaternion we first have to normalize the quaternion, even that function is shown below).
+
+```Java
+public static float[] quaternionM(float[] quaternion) {
+		float[] matrix = new float[16];
+		normalizeVector(quaternion);
+
+		float x = quaternion[0];
+		float y = quaternion[1];
+		float z = quaternion[2];
+		float w = quaternion[3];
+
+		float x2 = x * x;
+		float y2 = y * y;
+		float z2 = z * z;
+		float xy = x * y;
+		float xz = x * z;
+		float yz = y * z;
+		float wx = w * x;
+		float wy = w * y;
+		float wz = w * z;
+
+		matrix[0] = 1f - 2f * (y2 + z2);
+		matrix[1] = 2f * (xy - wz);
+		matrix[2] = 2f * (xz + wy);
+		matrix[3] = 0f;
+
+		matrix[4] = 2f * (xy + wz);
+		matrix[5] = 1f - 2f * (x2 + z2);
+		matrix[6] = 2f * (yz - wx);
+		matrix[7] = 0f;
+
+		matrix[8] = 2f * (xz - wy);
+		matrix[9] = 2f * (yz + wx);
+		matrix[10] = 1f - 2f * (x2 + y2);
+		matrix[11] = 0f;
+
+		matrix[12] = 0f;
+		matrix[13] = 0f;
+		matrix[14] = 0f;
+		matrix[15] = 1f;
+		return matrix;
+	}
+
+	public static void normalizeVector(float[] v) {
+
+		float mag2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3];
+		if (Math.abs(mag2) > 0.00001f && Math.abs(mag2 - 1.0f) > 0.00001f) {
+			float mag = (float) Math.sqrt(mag2);
+			v[0] /= mag;
+			v[1] /= mag;
+			v[2] /= mag;
+			v[3] /= mag;
+		}
+	}
+}
+```
+The above code is basically a programmatic representation of this [derivation in wikipedia](http://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation#Quaternion-derived_rotation_matrix).
+
+* Now in updateModelMatrix function lets add code to set the rotation to the object .
+
+```Java
+public void updateModelMatrix(float[] translation, float[] quaternion) {
+
+		mTranslation = translation;
+		mQuaternionM = quaternionM(quaternion);
+
+		Matrix.setIdentityM(modelMatrix, 0);
+		Matrix.translateM(modelMatrix, 0, translation[0], translation[1],
+				translation[2]);
+
+		float[] mTempMatrix = new float[16];
+		Matrix.setIdentityM(mTempMatrix, 0);
+
+		if (quaternionMatrix != null) {
+			Matrix.multiplyMM(mTempMatrix, 0, modelMatrix, 0, mQuaternion,
+					0);
+
+			System.arraycopy(mTempMatrix, 0, modelMatrix, 0, 16);
+		}
+};
+```
+Note : Android matrix doesn't let you input a float[16] and set the output to the same array, which is the reason why we used a temporary float[16] in the above code.
+
+* Now lets update MTGLRenderer class to draw camera frustum every draw call.
+
+```Java
+...
+...
+public CameraFrustrum cameraFrustrum;
+@Override
+public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+...
+...
+cameraFrustrum = new CameraFrustrum();
+...
+...
+}
+@Override
+public void onDrawFrame(GL10 gl) {
+...
+...
+cameraFrustrum.draw(mViewMatrix, mProjectionMatrix);
+}
+```
+
+* Now we need to make sure that onDrawFrame is called only when a new Pose is available and not continuously. To do this we need to set our render mode dirty in MotionTracking.java.Setting to render mode to "dirty" means that we need to explicitly request the GLSurface to render whenever we are ready to render. In our case we are ready to render once when have a Pose call back and updated our CameraFrustrum's ModelView and ProjectionView matrices. Also note we need to set our OpenGL client version to 2.0. 
+
+```Java
+...
+...
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+...
+...
+mRenderer = new MTGLRenderer();
+mGLView.setEGLContextClientVersion(2);
+mGLView.setRenderer(mRenderer);
+mGLView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+...
+...
+mTango.connectListener(new OnTangoUpdateListener() {
+	final DecimalFormat fourDec = new DecimalFormat("0.0000");
+
+	@Override
+	public void onPoseAvailable(final TangoPoseData pose) {
+	mRenderer.cameraFrustrum.updateModelMatrix(pose.translation,
+						pose.rotation);
+	mGLView.requestRender();
+...
+...
+}
+```
+
+Now we you can compile and run the apk which should look like in this video:
 
 
 
+
+# TODO:
+## TangoConfig and app lifecycle 
+## Trajectory
+## TouchControls
+## Fix the coordinate frame.
