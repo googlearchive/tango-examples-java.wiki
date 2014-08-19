@@ -283,7 +283,7 @@ public static int loadShader(int type, String shaderCode) {
 
 Please be aware this might require you to import android.opengl.GLES20 library.
 
-* Now since the the function to compile shader code is ready, lets define our Grid constructor which basically initializes our vertex buffer and create a handle for the gl context. Again please be aware you might have to import necessary libraries.
+* Now since the function to compile shader code is ready, lets define our Grid constructor which basically initializes our vertex buffer and create a handle for the GL context. Again please be aware you might have to import necessary libraries.
 
 ```Java
 public Grid() {
@@ -314,7 +314,7 @@ public Grid() {
 }
 ```
 
-* Now lets define a function which tells opengl what to do when you want to draw the grid.
+* Now lets define a function which tells Opengl what to do when you want to draw the grid.
 
 ```Java
 public void draw(float[] viewMatrix, float[] projectionMatrix) {
@@ -340,7 +340,7 @@ public void draw(float[] viewMatrix, float[] projectionMatrix) {
 
 In the above function we are basically taking two float[16] arrays which defines the view and projection matrices, multiply them to make a ModelViewMatrix and pass it to the shader using glUniformMatrix4fv call. Also note that we are enabling our vertex buffer using glEnableVertexAttribArray call. Finally, we draw the grid by calling the glDrawArrays call.
 
-* Now lets setup our MTGLRenderer to draw the grid. Firstly we need to do a basic set up of defining our view and projection matrices, along with the back ground color. To know more about this setup please refer to Android tutorial about Graphics.
+* Now lets setup our MTGLRenderer to draw the grid. Firstly, we need to do a basic set up of defining our view and projection matrices, along with the back ground color. To know more about this setup please refer to Android tutorial about Graphics.
 
 ```Java
 package com.projecttango.jmotiontrackingsample;
@@ -408,11 +408,11 @@ public class MTGLRenderer implements GLSurfaceView.Renderer {
 }
 ```
 
-* With this step it should like something like this: 
+* With this step it should look something like this: 
 
 [[Images/MotionTacking2.0/DrawSetup.png]]
 
-* Now lets add Grid to the opengl scene and change the background color to white. Also change our view matrix's eye to 0,10,10 , to give bird's eye view effect. ( Tip: setLookAtM call is very similar to gluLookAt where you specify an eye, a center and an up vector). After this we call the Grid's draw() function in the onDrawFrame which is called every draw call.
+* Now lets add Grid to the Opengl scene and change the background color to white. Also lets change our view matrix's eye to 0,10,10 , to give bird's eye view effect. ( Tip: setLookAtM call is very similar to gluLookAt where you specify an eye, a center and an up vector). After this we call the Grid's draw() in the onDrawFrame function which is called every draw call.
 
 ```Java 
 ...
@@ -688,7 +688,7 @@ cameraFrustrum.draw(mViewMatrix, mProjectionMatrix);
 }
 ```
 
-* Now we need to make sure that onDrawFrame is called only when a new Pose is available and not continuously. To do this we need to set our render mode dirty in MotionTracking.java.Setting to render mode to "dirty" means that we need to explicitly request the GLSurface to render whenever we are ready to render. In our case we are ready to render once when have a Pose call back and updated our CameraFrustrum's ModelView and ProjectionView matrices. Also note we need to set our OpenGL client version to 2.0. 
+* Now we need to make sure that onDrawFrame is called only when a new Pose is available and not continuously. To do this we need to set our render mode to "dirty" in MotionTracking class. Setting render mode to "dirty" means that we need to explicitly request the GLSurface to render whenever we are ready to render. In our case we are ready to render once when have a Pose call back and updated our CameraFrustrum's ModelView and ProjectionView matrices. Also note we need to set our OpenGL client version to 2.0. 
 
 ```Java
 ...
