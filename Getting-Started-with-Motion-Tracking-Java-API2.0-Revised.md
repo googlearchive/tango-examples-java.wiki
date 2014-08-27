@@ -1,24 +1,31 @@
+# Goals:
+In this tutorial you will learn how to:
+
+1. Connect to the Tango service and set up callbacks for the Motion Tracking API.
+2. Use Tango pose data to determine the translation and rotation of the device in real space.
+3. Pass Tango pose data to OpenGL to render the data in 3D.
+
 # Prerequisites:
+
 * Eclipse configured with the latest version of the Android SDK and SDK Tools.  The SDK is available from the Android SDK Manager or the ADT Plugin for Eclipse.
 * Experience with android apps. If you have no experience with Android, you can get started [here](http://developer.android.com/training/basics/firstapp/index.html).
-* Project Tango Tablet with the system image later than 140818A. Please note android emulator cannot be used for Project Tango API.
-
+* Project Tango Tablet with the system version 140818A or later. Note: the Android emulator cannot be used for this project or any other project that uses the Project Tango API.
 
 # Download the Sample Code:
-* The sample project is hosted [here](https://github.com/ProjectTango/JavaAPI-Examples/tree/MotionTracking_Example_2.0API). Use `git clone` to clone the repository to your development machine.  
-* Once you clone the repository you'll see two projects in there, JMotionTrackingSample_Start and JMotionTrackingSample_Completed. 
+* The sample project is hosted [here](https://github.com/ProjectTango/JavaAPI-Examples/). Use `git clone` to clone the repository to your development machine.  
+* In the directory on your computer that contains the cloned repository, you should see folders for `JMotionTrackingSample_Start`, `JMotionTrackingSample` and `TangoUtils`.  
 
 # Run the Sample Code:
-* Open Eclipse and import the `JMotionTrackingSample_Start` and `JMotionTrackingSample` projects into your workspace.  In Eclipse select File -> Import -> Android -> Existing Android Code into Workspace.
+* Open Eclipse and import the `JMotionTrackingSample_Start`, `JMotionTrackingSample`, and `TangoUtils` projects into your workspace by clicking File -> Import -> Android -> Existing Android Code into Workspace.
 
-* Make sure to compile and run both the Projects on your Project Tango Device. JMotionTrackingSample_Start basically renders a static OpenGL scene with a grid and a camera frustum which doesn't do anything.  
+* To ensure that your workspace is set up correctly, plug in your Tango tablet and right click on the `JMotionTrackingSample_Start` project and select Run As --> Android Application.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
 
-* JMotionTrackingSample_Completed project uses Motion Tracking Data from Tango API and apply it to the camera frustum as result of which camera frustum in OpenGL scene corresponds to the Project Tablet Movement in the real world.
+* If you'd like to see the end goal of this tutorial, run the `JMotionTrackingSample` project on your device as well.  This project contains the complete code to render data from the MotionTracking API, and you will build this application over the course of this tutorial.
 
 # Getting Pose Data from Tango:
-* Now we will modify the JMotionTrackingSample_Start project to use Tango Motion Tracking APIs to move the objects in the OpenGL scene.
+* Now we will connect the main Activity of the project to the Tango service so that we can get pose data from the Motion Tracking API.  From this point forward you will be working in the `JMotionTrackingSample_Start` project.
 
-* Open the MotionTracking.java file and add the following imports:
+* Open the file `MotionTracking.java` and add the following imports:
 
 ```Java
 import com.google.atap.tangoservice.Tango;
@@ -28,67 +35,65 @@ import com.google.atap.tangoservice.TangoXyzIjData;
 import com.google.atap.tangoservice.Tango.OnTangoUpdateListener;
 ```
 
-* Now add a Tango variable to the MotionTracking class.  The Tango class is a client for the Tango system service.  Instantiate the Tango object in `onCreate` and add a call to the `connect()` method in the `onResume()` method to ensure that the Tango service is connected each time your app is opened.
+* Now add a Tango member variable to the MotionTracking class.  The Tango class is a client for the Tango system service.  Instantiate the Tango object in `onCreate(...)` and add a call to the `connect()` method in the `onResume()` method to ensure that the Tango service is connected each time your app is opened.
 
 ```Java
 public class MotionTracking extends Activity {
-…
-private Tango mTango;
-…
-@Override
-protected void onCreate(Bundle savedInstanceState) {
-…
-	mTango = new Tango(this);
-}
+  ...
+  private Tango mTango;
 
-@Override
-protected void onResume() {
-     super.onResume();
-     mTango.connect();
-}
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    ...
+    mTango = new Tango(this);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    mTango.connect();
+  }
 ```
 	
-* Next, add code in `onCreate` to register callbacks for Tango pose data.  The onPoseAvailable callback is invoked when there is a new pose available.  The TangoPoseData class contains the (x, y, z) translation data and the (x, y, z, q) rotation quaternion for the Tango device at a particular timestamp.
+* Next, add code in `onCreate(...)` to register callbacks for Tango pose data.  The `onPoseAvailable(...)` callback is invoked when there is a new pose available from the device.  The `TangoPoseData` class contains the (x, y, z) translation data and the (x, y, z, q) rotation quaternion for the Tango device at a particular timestamp.
+
+* The following code takes the `TangoPoseData` object from the callback listener and updates the `TextView`s in our UI.  Note that we have to execute UI changes in a `Runnable` using `runOnUiThread` because services cannot access the UI.
 
 ```Java
 @Override
 protected void onCreate(Bundle savedInstanceState) {
-....
-....
-mTango = new Tango(this);
-// Listen for new Tango data
-mTango.connectListener(new OnTangoUpdateListener() {
-	final DecimalFormat fourDec = new DecimalFormat("0.0000");
+  ...
+  mTango = new Tango(this);
+  // Listen for new Tango data
+  mTango.connectListener(new OnTangoUpdateListener() {
+    final DecimalFormat fourDec = new DecimalFormat("0.0000");
 
-	@Override
-	public void onPoseAvailable(final TangoPoseData pose) {
-        // Run UI updates on the UI thread, doing this in the service's main thread
-	//	will result in an error.
-	runOnUiThread(new Runnable() {
+    @Override
+    public void onPoseAvailable(final TangoPoseData pose) {
+      // Run UI updates on the UI thread, doing this in the service's main thread
+      //	will result in an error.
+      runOnUiThread(new Runnable() {
         @Override
-	public void run() {
-	        // Display pose data on screen in TextViews
-		mPoseX.setText(fourDec.format(pose.translation[0]));
-        mPoseY.setText(fourDec.format(pose.translation[1]));
-		mPoseZ.setText(fourDec.format(pose.translation[2]));
-		mPoseQuaternion0.setText(fourDec.format(pose.rotation[0]));
-		mPoseQuaternion1.setText(fourDec.format(pose.rotation[1]));
-		mPoseQuaternion2.setText(fourDec.format(pose.rotation[2]));
-		mPoseQuaternion3.setText(fourDec.format(pose.rotation[3]));
-		}
-	});
-	}
-
+        public void run() {
+          // Display pose data on screen in TextViews
+	  mPoseX.setText(fourDec.format(pose.translation[0]));
+          mPoseY.setText(fourDec.format(pose.translation[1]));
+	  mPoseZ.setText(fourDec.format(pose.translation[2]));
+	  mPoseQuaternion0.setText(fourDec.format(pose.rotation[0]));
+	  mPoseQuaternion1.setText(fourDec.format(pose.rotation[1]));
+	  mPoseQuaternion2.setText(fourDec.format(pose.rotation[2]));
+	  mPoseQuaternion3.setText(fourDec.format(pose.rotation[3]));
+        }
+      });
+    }
+  }
 }
-
 ```
 
-* The code above takes the TangoPoseData object from the callback listener and updates the TextViews in our UI.  Note that we have to execute UI changes using `runOnUiThread` because services cannot access the UI.
+* Now save your changes and run the app on your Tango device.  As you move and rotate the device you should see the values in the TextViews change. (TODO: Add image)
 
-* Now run the app on your Tango device.  As you move and rotate the device you should see the values in the TextViews change. (TODO: Add image)
-
-# Using Pose Data with OpenGL
-* Now use the pose data and pass it to the OpenGL scene to make the camera frustum correspond to Tango Device movement in real world.
+# Using Pose Data with OpenGL:
+* Now we will use the pose data we just displayed as text and pass it to the OpenGL scene to make the camera frustum move as the Tango device moves in the real world.
 
 ```Java
 @Override
@@ -97,9 +102,10 @@ public void onPoseAvailable(final TangoPoseData pose) {
 	mRenderer.getCameraFrustum().updateModelMatrix(pose.translation, pose.rotation);
 	mRenderer.getAxis().updateModelMatrix(pose.translation, pose.rotation);
 	mGLView.requestRender();
+        ...
 }
 ```
-* Now run the application on your Tango device.  You should see the frustum move as you move and rotate your device. (TODO: Image or GIF)
+* Now save your changes and run the application on your Tango device again.  You should see the frustum move as you move and rotate your device. (TODO: Image or GIF).
 
 * The final step is to manage the lifecycle of our app.  Tango apps must manage the configuration of the Tango service to ensure that each app receives the correct data from the device.  In onCreate, set the flags for the Tango configuration capabilities your app will need.
 
