@@ -102,60 +102,65 @@ super.onPause();
 }
 ```
 
-* (TODO: Link to learn more about Tango configurations)
+TODO: Link to learn more about Tango configurations
 
 ## Getting Pose Data from Tango:
 	
-* Next, add code in `onCreate(...)` to register callbacks for Tango pose data.  The `onPoseAvailable(...)` callback is invoked when there is a new pose available from the device.  The `TangoPoseData` class contains the (x, y, z) translation data and the (x, y, z, q) rotation quaternion for the Tango device at a particular timestamp.
+Next, add code in `onCreate(...)` to register callbacks for Tango pose data.  The `onPoseAvailable(...)` callback is invoked when there is a new pose available from the device.  The `TangoPoseData` class contains the (x, y, z) translation data and the (x, y, z, q) rotation quaternion for the Tango device at a particular timestamp.
 
-* The following code takes the `TangoPoseData` object from the callback listener and updates the `TextView`s in our UI.  Note that we have to execute UI changes in a `Runnable` using `runOnUiThread` because services cannot access the UI.
+The following code takes the `TangoPoseData` object from the callback listener and updates the `TextView`s in our UI.  Note that we have to execute UI changes in a `Runnable` using `runOnUiThread` because services cannot access the UI.
 
 ```Java
 @Override
 protected void onCreate(Bundle savedInstanceState) {
-  ...
-  mTango = new Tango(this);
-  // Listen for new Tango data
-  mTango.connectListener(new OnTangoUpdateListener() {
-    final DecimalFormat fourDec = new DecimalFormat("0.0000");
-
-    @Override
-    public void onPoseAvailable(final TangoPoseData pose) {
-      // Run UI updates on the UI thread, doing this in the service's main thread
-      //   will result in an error.
-      runOnUiThread(new Runnable() {
+    ...
+    mTango = new Tango(this);
+    // Listen for new Tango data
+    mTango.connectListener(new OnTangoUpdateListener() {
+        final DecimalFormat fourDec = new DecimalFormat("0.0000");
+        
         @Override
-        public void run() {
-          // Display pose data on screen in TextViews
-	  mPoseX.setText(fourDec.format(pose.translation[0]));
-          mPoseY.setText(fourDec.format(pose.translation[1]));
-	  mPoseZ.setText(fourDec.format(pose.translation[2]));
-	  mPoseQuaternion0.setText(fourDec.format(pose.rotation[0]));
-	  mPoseQuaternion1.setText(fourDec.format(pose.rotation[1]));
-	  mPoseQuaternion2.setText(fourDec.format(pose.rotation[2]));
-	  mPoseQuaternion3.setText(fourDec.format(pose.rotation[3]));
+        public void onPoseAvailable(final TangoPoseData pose) {
+            // Run UI updates on the UI thread, doing this in the service's main thread
+            //   will result in an error.
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    // Display pose data on screen in TextViews
+                    mPoseX.setText(fourDec.format(pose.translation[0]));
+                    mPoseY.setText(fourDec.format(pose.translation[1]));
+                    mPoseZ.setText(fourDec.format(pose.translation[2]));
+                    mPoseQuaternion0.setText(fourDec.format(pose.rotation[0]));
+                    mPoseQuaternion1.setText(fourDec.format(pose.rotation[1]));
+                    mPoseQuaternion2.setText(fourDec.format(pose.rotation[2]));
+                    mPoseQuaternion3.setText(fourDec.format(pose.rotation[3]));
+                }
+            });
         }
-      });
     }
-  }
 }
 ```
 
-* Now save your changes and run the app on your Tango device.  As you move and rotate the device you should see the values in the TextViews change. (TODO: Add image)
+Now save your changes and run the app on your Tango device.  As you move and rotate the device you should see the values in the `TextView`s change on the left half of the screen. (TODO: Add image)
 
 ## Using Pose Data with OpenGL:
-* Now we will use the pose data we just displayed as text and pass it to the OpenGL scene to make the camera frustum move as the Tango device moves in the real world.
+The final step is to use the pose data that you just printed to the screen control the movement of the OpenGL scene.  We will pass the pose data to the OpenGL rendere to make the `CameraFrustum` and other scene objects move as the Tango device moves in the real world.
 
 ```Java
 @Override
 public void onPoseAvailable(final TangoPoseData pose) {
-	// Update the Axis and CameraFrustum with new pose data, then render
-	mRenderer.getCameraFrustum().updateModelMatrix(pose.translation, pose.rotation);
-	mRenderer.getAxis().updateModelMatrix(pose.translation, pose.rotation);
-	mGLView.requestRender();
-        ...
+    // Update the Axis and CameraFrustum with new pose data, then render
+    mRenderer.getCameraFrustum().updateModelMatrix(pose.translation, pose.rotation);
+    mRenderer.getAxis().updateModelMatrix(pose.translation, pose.rotation);
+    mGLView.requestRender();
+    ...
 }
 ```
-* Now save your changes and run the application on your Tango device again.  You should see the frustum move as you move and rotate your device. (TODO: Image or GIF).
 
-* (TODO: Final paragraph)
+Save your changes and run the application on your Tango device again.  You should see the frustum move as you move and rotate your device. (TODO: Image or GIF).
+
+## Next Steps
+TODO
+
+## Troubleshooting
+TODO
