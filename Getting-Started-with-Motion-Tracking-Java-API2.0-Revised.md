@@ -1,30 +1,39 @@
 ## Goals:
-In this tutorial you will learn how to:
+This guide describes the basics of the Project Tango Motion Tracking API.  You will build a simple OpenGL graphics app in Java that will render the motion of your Project Tango device.  You will learn three important skills by following this guide:
 
-1. Connect to the Tango service and set up callbacks for the Motion Tracking API.
-2. Use Tango pose data to determine the translation and rotation of the device in real space.
-3. Pass Tango pose data to OpenGL to render the data in 3D.
+1. Connecting to the Tango service and setting up callbacks for the Motion Tracking API.
+2. Using Tango pose data to determine the translation and rotation of the device in real space.
+3. Passing Tango pose data to OpenGL to render the data in 3D.
 
 ## Prerequisites:
+In order to successfully follow this guide, you will need:
+
 * Eclipse configured with the latest version of the Android SDK and SDK Tools.  The SDK is available from the Android SDK Manager or the ADT Plugin for Eclipse.
-* Experience with android apps. If you have no experience with Android, you can get started [here](http://developer.android.com/training/basics/firstapp/index.html).
-* Project Tango Tablet with the system version 140818A or later. Note: the Android emulator cannot be used for this project or any other project that uses the Project Tango API.
+* Experience developing Android apps. If you have never made an Android app before, you can get started [here](http://developer.android.com/training/basics/firstapp/index.html).
+* Project Tango Tablet with the system version 140818A or later. 
+  **Note**: the Android emulator cannot be used for this project or any other project that uses the Project Tango API.
 
-## Download the Sample Code:
-* The sample project is hosted [here](https://github.com/ProjectTango/JavaAPI-Examples/). Use `git clone` to clone the repository to your development machine.  
-* In the directory on your computer that contains the cloned repository, you should see folders for `JMotionTrackingSample_Start`, `JMotionTrackingSample` and `TangoUtils`.  
+## Setting Up the Motion Tracking Sample:
+### Download the Sample Code:
+The sample project is hosted on [GitHub](https://github.com/ProjectTango/JavaAPI-Examples/).  To download the code you will need for this guide, run the following command:
 
-## Run the Sample Code:
-* Open Eclipse and import the `JMotionTrackingSample_Start`, `JMotionTrackingSample`, and `TangoUtils` projects into your workspace by clicking File -> Import -> Android -> Existing Android Code into Workspace.
+    `git clone https://github.com/ProjectTango/JavaAPI-Examples/`
 
-* To ensure that your workspace is set up correctly, plug in your Tango tablet and right click on the `JMotionTrackingSample_Start` project and select Run As --> Android Application.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
+You should now have a directory named `JavaAPI-Examples`.  In the directory you should see folders for `JMotionTrackingSample_Start`, `JMotionTrackingSample` and `TangoUtils`.
 
-* If you'd like to see the end goal of this tutorial, run the `JMotionTrackingSample` project on your device as well.  This project contains the complete code to render data from the MotionTracking API, and you will build this application over the course of this tutorial.
+### Run the Sample Code:
+To ensure that your environment and device are correctly configured, we will first compile the sample code and run it on your Project Tango tablet.
+
+1. Open Eclipse and import the `JMotionTrackingSample_Start`, `JMotionTrackingSample`, and `TangoUtils` projects into your workspace by clicking File -> Import -> Android -> Existing Android Code into Workspace.  Do this once for each of the three projects.
+
+2. Plug in your Project Tango tablet and right click on the `JMotionTrackingSample_Start` project and select Run As --> Android Application.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
+
+3. If you'd like to see the end goal of this tutorial, run the `JMotionTrackingSample` project on your device as well.  This project contains the complete code to render data from the MotionTracking API, and you will build this application over the course of this tutorial.
 
 ## Connecting to the Tango Service:
-* Now we will connect the main Activity of the project to the Tango service so that we can get pose data from the Motion Tracking API.  From this point forward you will be working in the `JMotionTrackingSample_Start` project.
+In order to use Motion Tracking data in your app, you must the main Activity of the project to the Tango service so that you can begin receiving pose data from the device.  From this point forward you will be working in the `JMotionTrackingSample_Start` project.
 
-* Open the file `MotionTracking.java` and add the following imports:
+Open the file `MotionTracking.java` and add the following imports:
 
 ```Java
 import com.google.atap.tangoservice.Tango;
@@ -34,7 +43,7 @@ import com.google.atap.tangoservice.TangoXyzIjData;
 import com.google.atap.tangoservice.Tango.OnTangoUpdateListener;
 ```
 
-* Now add a `Tango` member variable to the `MotionTracking` class.  The `Tango` class is a client for the Tango system service.  Instantiate the Tango object in `onCreate(...)` and add a call to the `connect()` method in the `onResume()` method to ensure that the Tango service is connected each time your app is opened.
+Next, add a `Tango` member variable to the `MotionTracking` class.  The `Tango` class is a client for the Tango system service.  Instantiate the Tango object in `onCreate(...)` and add a call to the `connect()` method in the `onResume()` method to ensure that the Tango service is connected each time your app is opened.
 
 ```Java
 public class MotionTracking extends Activity {
@@ -54,9 +63,11 @@ public class MotionTracking extends Activity {
   }
 ```
 
+Now your app is ready to interact with the Tango service.
+
 ## Managing the Tango Lifecycle:
 
-* You may be familiar with the Android activity lifecycle. Tango apps must manage the configuration of the Tango service at all stages in this lifecycle to ensure that each app receives the correct data from the device.  First, in `onCreate(...)`, set the flags for the Tango configuration capabilities your app will need.  In this case we will only be using the Motion Tracking API.
+You may be familiar with the Android Activity lifecycle.  You must manage the configuration of the Tango service at all stages in this lifecycle to ensure that your app receives the correct data from the device.  First, in `onCreate(...)`, set the flags for the Tango configuration capabilities your app will need.  In this case we will only be using the Motion Tracking API.
 
 ```Java
 protected void OnCreate(Bundle savedInstanceState) {
@@ -69,7 +80,7 @@ protected void OnCreate(Bundle savedInstanceState) {
 }
 ```
 
-* When your app resumes and `onResume()` is called, it must lock its configuration.  This will ensure that your app has the Tango capabilities it needs while it is in the foreground.
+When your app resumes and `onResume()` is called, it must lock its configuration.  This will ensure that your app has the Tango capabilities it needs while it is in the foreground and prevent other apps from changing the configuration.
 
 ```Java
 @Override
@@ -80,14 +91,14 @@ protected void onResume() {
 }
 ```
 
-* In `onPause()`, unlock the configuration and disconnect from the Tango service so that other apps can configure Tango while your app is in the background.
+In `onPause()`, unlock the configuration and disconnect from the Tango service so that other apps can configure Tango while your app is in the background.
 
 ```Java
 @Override
 protected void onPause() {
 super.onPause();
-	mTango.unlockConfig();
-	mTango.disconnect();
+    mTango.unlockConfig();
+    mTango.disconnect();
 }
 ```
 
