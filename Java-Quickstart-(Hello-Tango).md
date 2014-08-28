@@ -22,4 +22,4 @@ Now follow these steps to run the application on your device:
 1. In Eclipse, right-click on the `JavaQuickstart` project and select **Run As > Android Application**.  When prompted, select your Project Tango Tablet as the target device and click **Run**.
 
 ## Inspect Tango Pose Data:
-With the app running on your device, you should see a stream of position and rotation data coming from your device in the Logcat.  You can either view the Logcat in Eclipse by selecting **Window > Show View > Logcat** or by running `adb logcat` from the command prompt.
+With the app running on your device, you should see a stream of position and rotation data coming from your device on the screen and in the Logcat.  You can either view the Logcat in Eclipse by selecting **Window > Show View > Logcat** or by running `adb logcat` from the command prompt.
