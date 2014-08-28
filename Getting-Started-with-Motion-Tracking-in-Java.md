@@ -17,16 +17,16 @@ In order to successfully follow this guide, you will need:
 ### Download the Sample Code:
 The sample project is hosted on [GitHub](https://github.com/ProjectTango/JavaAPI-Examples/).  To download the code you will need for this guide, run the following command:
 
-    `git clone https://github.com/ProjectTango/JavaAPI-Examples/`
+    git clone https://github.com/ProjectTango/JavaAPI-Examples/
 
 You should now have a directory named `JavaAPI-Examples`.  In the directory you should see folders for `JMotionTrackingSample_Start`, `JMotionTrackingSample` and `TangoUtils`.
 
 ### Run the Sample Code:
 To ensure that your environment and device are correctly configured, we will first compile the sample code and run it on your Project Tango tablet.
 
-1. Open Eclipse and import the `JMotionTrackingSample_Start`, `JMotionTrackingSample`, and `TangoUtils` projects into your workspace by clicking File -> Import -> Android -> Existing Android Code into Workspace.  Do this once for each of the three projects.
+1. Open Eclipse and import the `JMotionTrackingSample_Start`, `JMotionTrackingSample`, and `TangoUtils` projects into your workspace by clicking **File > Import > Android > Existing Android Code into Workspace**.  Do this once for each of the three projects.
 
-2. Plug in your Project Tango tablet and right click on the `JMotionTrackingSample_Start` project and select Run As --> Android Application.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
+2. Plug in your Project Tango tablet and right click on the `JMotionTrackingSample_Start` project and select **Run As > Android Application**.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
 
 3. If you'd like to see the end goal of this tutorial, run the `JMotionTrackingSample` project on your device as well.  This project contains the complete code to render data from the MotionTracking API, and you will build this application over the course of this tutorial.
 
@@ -47,20 +47,20 @@ Next, add a `Tango` member variable to the `MotionTracking` class.  The `Tango` 
 
 ```Java
 public class MotionTracking extends Activity {
-  ...
-  private Tango mTango;
-
-  @Override
-  protected void onCreate(Bundle savedInstanceState) {
     ...
-    mTango = new Tango(this);
-  }
+    private Tango mTango;
 
-  @Override
-  protected void onResume() {
-    super.onResume();
-    mTango.connect();
-  }
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        ...
+        mTango = new Tango(this);
+    }
+    
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mTango.connect();
+    }
 ```
 
 Now your app is ready to interact with the Tango service.
@@ -71,12 +71,13 @@ You may be familiar with the Android Activity lifecycle.  You must manage the co
 
 ```Java
 protected void OnCreate(Bundle savedInstanceState) {
-  ...
-  mConfig = new TangoConfig();
-  mTango.getConfig(TangoConfig.CONFIG_TYPE_CURRENT, mConfig);
-  mConfig.putBoolean(TangoConfig.KEY_BOOLEAN_MOTIONTRACKING,   true);
-  // Ex: the following line would enable the Depth Perception API
-  // mConfig.putBoolean(TangoConfig.USE_DEPTH,TRUE);
+    ...
+    // Set up Tango configuration for motion tracking
+    // 	    If you want to use other APIs, add more appropriate to the config like:
+    // 	    mConfig.putBoolean(TangoConfig.KEY_BOOLEAN_DEPTH, true)
+    mConfig = new TangoConfig();
+    mTango.getConfig(TangoConfig.CONFIG_TYPE_CURRENT, mConfig);
+    mConfig.putBoolean(TangoConfig.KEY_BOOLEAN_MOTIONTRACKING,   true);
 }
 ```
 
@@ -102,8 +103,6 @@ super.onPause();
 }
 ```
 
-TODO: Link to learn more about Tango configurations
-
 ## Getting Pose Data from Tango:
 	
 Next, add code in `onCreate(...)` to register callbacks for Tango pose data.  The `onPoseAvailable(...)` callback is invoked when there is a new pose available from the device.  The `TangoPoseData` class contains the (x, y, z) translation data and the (x, y, z, q) rotation quaternion for the Tango device at a particular timestamp.
@@ -111,30 +110,37 @@ Next, add code in `onCreate(...)` to register callbacks for Tango pose data.  Th
 The following code takes the `TangoPoseData` object from the callback listener and updates the `TextView`s in our UI.  Note that we have to execute UI changes in a `Runnable` using `runOnUiThread` because services cannot access the UI.
 
 ```Java
-@Override
 protected void onCreate(Bundle savedInstanceState) {
     ...
-    mTango = new Tango(this);
     // Listen for new Tango data
     mTango.connectListener(new OnTangoUpdateListener() {
-        final DecimalFormat fourDec = new DecimalFormat("0.0000");
-        
         @Override
         public void onPoseAvailable(final TangoPoseData pose) {
-            // Run UI updates on the UI thread, doing this in the service's main thread
-            //   will result in an error.
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
+            // Run UI updates on the UI thread, doing this in the service's main 
+    	    //	    thread will result in an error.
+    	    runOnUiThread(new Runnable() {
+    	        @Override
+    	        public void run() {
                     // Display pose data on screen in TextViews
-                    mPoseX.setText(fourDec.format(pose.translation[0]));
-                    mPoseY.setText(fourDec.format(pose.translation[1]));
-                    mPoseZ.setText(fourDec.format(pose.translation[2]));
-                    mPoseQuaternion0.setText(fourDec.format(pose.rotation[0]));
-                    mPoseQuaternion1.setText(fourDec.format(pose.rotation[1]));
-                    mPoseQuaternion2.setText(fourDec.format(pose.rotation[2]));
-                    mPoseQuaternion3.setText(fourDec.format(pose.rotation[3]));
-                }
+                    mPoseX.setText(Float.toString(pose.translation[0]));
+                    mPoseY.setText(Float.toString(pose.translation[1]));
+                    mPoseZ.setText(Float.toString(pose.translation[2]));
+                    mPoseQuaternion0.setText(Float.toString(pose.rotation[0]));
+                    mPoseQuaternion1.setText(Float.toString(pose.rotation[1]));
+                    mPoseQuaternion2.setText(Float.toString(pose.rotation[2]));
+                    mPoseQuaternion3.setText(Float.toString(pose.rotation[3]));
+		
+		    // Check the status of the pose
+		    if (pose.statusCode == TangoPoseData.POSE_VALID) {
+		        mPoseStatus.setText("Valid");
+		    } else if (pose.statusCode == TangoPoseData.POSE_INVALID) {
+		        mPoseStatus.setText("Invalid");
+		    } else if (pose.statusCode == TangoPoseData.POSE_INITIALIZING) {
+		        mPoseStatus.setText("Initializing");
+		    } else if (pose.statusCode == TangoPoseData.POSE_UNKNOWN) {
+		        mPoseStatus.setText("Unknown");
+		    }
+    	        }
             });
         }
     }
