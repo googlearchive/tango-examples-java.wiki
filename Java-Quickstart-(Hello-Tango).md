@@ -2,7 +2,7 @@
 
 In order to successfully follow this guide, you will need:
 
-1. Eclipse configured with the latest version of the Android SDK and SDK Tools. The SDK is available from the Android SDK Manager or the ADT Plugin for Eclipse.
+1. Eclipse configured with the latest version of the Android SDK and SDK Tools. The SDK is available from the Android SDK Manager or the latest version of the ADT.
 1. Experience developing Android apps. If you have never made an Android app before, you can get started [here](http://developer.android.com/training/basics/firstapp/index.html).
 1. Project Tango Tablet with the system version 140818A or later. **Note:** the Android emulator cannot be used for this project or any other project that uses the Project Tango API.
 
@@ -22,4 +22,10 @@ Now follow these steps to run the application on your device:
 1. In Eclipse, right-click on the `JavaQuickstart` project and select **Run As > Android Application**.  When prompted, select your Project Tango Tablet as the target device and click **Run**.
 
 ## Inspect Tango Pose Data:
-With the app running on your device, you should see a stream of position and rotation data coming from your device on the screen and in the Logcat.  You can either view the Logcat in Eclipse by selecting **Window > Show View > Logcat** or by running `adb logcat` from the command prompt.
+With the app running on your device, you should see a stream of position and rotation data coming from your device on the screen and in the Logcat.  You can either view the Logcat in Eclipse by selecting **Window > Show View > Logcat** or by running `adb logcat` from the command prompt.  Please visit [this page](http://developer.android.com/tools/help/adb.html) if you need more information about `adb`.
+
+## Next Steps
+Now that you have learned how to set up your environment for development with the Tango APIs, proceed to the following links to learn how to use specific features of Project Tango in your app:
+
+* [Getting Started with Motion Tracking in Java](https://github.com/ProjectTango/JavaAPI-Examples/wiki/Getting-Started-with-Motion-Tracking-in-Java)
+* [Point Cloud Sample App](https://github.com/ProjectTango/JavaAPI-Examples/tree/master/JPointCloudSample)
