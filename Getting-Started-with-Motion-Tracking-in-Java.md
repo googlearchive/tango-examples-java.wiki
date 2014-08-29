@@ -150,8 +150,8 @@ protected void onCreate(Bundle savedInstanceState) {
     	            } else if (pose.statusCode == TangoPoseData.POSE_UNKNOWN) {
     	                mPoseStatus.setText("Unknown");
     	            }
-		}
-	    });
+				}
+	    	});
         }
 
         @Override
@@ -162,7 +162,10 @@ protected void onCreate(Bundle savedInstanceState) {
 }
 ```
 
-Now save your changes and run the app on your Tango device.  As you move and rotate the device you should see the values in the `TextView`s change on the left half of the screen. (TODO: Add image)
+Now save your changes and run the app on your Tango device.  As you move and rotate the device you should see the values in the `TextView`s change on the left half of the screen.
+
+[[Images/MotionTracking-JustText.png]]
+
 
 ## Using Pose Data with OpenGL:
 The final step is to use the pose data that you just printed to the screen control the movement of the OpenGL scene.  We will pass the pose data to the OpenGL rendere to make the `CameraFrustum` and other scene objects move as the Tango device moves in the real world.
@@ -178,10 +181,4 @@ public void onPoseAvailable(final TangoPoseData pose) {
 }
 ```
 
-Save your changes and run the application on your Tango device again.  You should see the frustum move as you move and rotate your device. (TODO: Image or GIF).
-
-## Next Steps
-TODO
-
-## Troubleshooting
-TODO
+Save your changes and run the application on your Tango device again.  You should see the frustum move as you move and rotate your device.
