@@ -19,7 +19,7 @@ The sample project is hosted on [GitHub](https://github.com/googlesamples/tango-
 
     git clone https://github.com/googlesamples/tango-examples-java
 
-You should now have a directory named `JavaAPI-Examples`.  In the directory you should see folders for `MotionTrackingJava_Start`, `MotionTrackingJava` and `TangoUtils`.
+You should now have a directory named `tango-examples-java`.  In the directory you should see folders for `MotionTrackingJava_Start`, `MotionTrackingJava` and `TangoUtils`.
 
 ### Run the Sample Code:
 To ensure that your environment and device are correctly configured, we will first compile the sample code and run it on your Project Tango tablet.
