@@ -19,19 +19,19 @@ The sample project is hosted on [GitHub](https://github.com/ProjectTango/JavaAPI
 
     git clone https://github.com/ProjectTango/JavaAPI-Examples/
 
-You should now have a directory named `JavaAPI-Examples`.  In the directory you should see folders for `JMotionTrackingSample_Start`, `JMotionTrackingSample` and `TangoUtils`.
+You should now have a directory named `JavaAPI-Examples`.  In the directory you should see folders for `MotionTrackingJava_Start`, `MotionTrackingJava` and `TangoUtils`.
 
 ### Run the Sample Code:
 To ensure that your environment and device are correctly configured, we will first compile the sample code and run it on your Project Tango tablet.
 
-1. Open Eclipse and import the `JMotionTrackingSample_Start`, `JMotionTrackingSample`, and `TangoUtils` projects into your workspace by clicking **File > Import > Android > Existing Android Code into Workspace**.  Do this once for each of the three projects.
+1. Open Eclipse and import the `MotionTrackingJava_Start`, `MotionTrackingJava`, and `TangoUtils` projects into your workspace by clicking **File > Import > Android > Existing Android Code into Workspace**.  Do this once for each of the three projects.
 
-2. Plug in your Project Tango tablet and right click on the `JMotionTrackingSample_Start` project and select **Run As > Android Application**.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
+2. Plug in your Project Tango tablet and right click on the `MotionTrackingJava_Start` project and select **Run As > Android Application**.  This should launch the application on your Tango Device.  You should see a static grid and camera frustum.
 
-3. If you'd like to see the end goal of this tutorial, run the `JMotionTrackingSample` project on your device as well.  This project contains the complete code to render data from the MotionTracking API, and you will build this application over the course of this tutorial.
+3. If you'd like to see the end goal of this tutorial, run the `MotionTrackingJava` project on your device as well.  This project contains the complete code to render data from the MotionTracking API, and you will build this application over the course of this tutorial.
 
 ## Connecting to the Tango Service:
-In order to use Motion Tracking data in your app, you must the main Activity of the project to the Tango service so that you can begin receiving pose data from the device.  From this point forward you will be working in the `JMotionTrackingSample_Start` project.
+In order to use Motion Tracking data in your app, you must the main Activity of the project to the Tango service so that you can begin receiving pose data from the device.  From this point forward you will be working in the `MotionTrackingJava_Start` project.
 
 Open the file `MotionTracking.java` and add the following imports:
 
