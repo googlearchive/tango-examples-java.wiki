@@ -15,9 +15,9 @@ In order to successfully follow this guide, you will need:
 
 ## Setting Up the Motion Tracking Sample:
 ### Download the Sample Code:
-The sample project is hosted on [GitHub](https://github.com/ProjectTango/JavaAPI-Examples/).  To download the code you will need for this guide, run the following command:
+The sample project is hosted on [GitHub](https://github.com/googlesamples/tango-examples-java).  To download the code you will need for this guide, run the following command:
 
-    git clone https://github.com/ProjectTango/JavaAPI-Examples/
+    git clone https://github.com/googlesamples/tango-examples-java
 
 You should now have a directory named `JavaAPI-Examples`.  In the directory you should see folders for `MotionTrackingJava_Start`, `MotionTrackingJava` and `TangoUtils`.
 
