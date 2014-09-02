@@ -9,7 +9,7 @@ In order to successfully follow this guide, you will need:
 ## Download the Sample Code:
 The sample project is hosted on GitHub.  To download the code you will need for this guide, run the following command on your machine to clone the repository with git:
 
-	git clone https://github.com/ProjectTango/JavaAPI-Examples/
+	git clone https://github.com/googlesamples/tango-examples-java
 	
 You should now have a directory called `JavaAPI-Examples` on your machine.  Within this directory you should see a subdirectory called `QuickstartJava`, which contains the code for this guide.
 
