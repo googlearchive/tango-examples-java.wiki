@@ -1,1 +1,1 @@
-Welcome to the JavaAPI-Examples wiki!
+Please go to [Tango developer website](https://developers.google.com/tango/apis/java/) for more information.
